@@ -34,6 +34,8 @@ xcodebuild build-for-testing -project NyxTank.xcodeproj -scheme NyxTank -destina
   || { grep -E "error:" out/test-build.log | sort -u | head -40; tail -20 out/test-build.log; kill $server; exit 1; }
 xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone" -b > /dev/null
+# A fresh simulator keeps the whole Mac busy at first, and a check in the middle of that can freeze it.
+for _ in $(seq 30); do sysctl -n vm.loadavg | awk '{ exit !($2 < 25) }' && break; sleep 10; done; uptime
 xcrun simctl spawn "$phone" log stream --style compact --level default \
   --predicate 'subsystem == "com.yhirsh.nyxtank" OR subsystem == "com.clockhandkit" OR (process == "chronod" AND eventMessage CONTAINS[c] "nyxtank")' > out/phone.log 2>&1 & log=$!
 # How much memory the widget takes. iOS stops a widget at 30 MB, the simulator doesn't.
