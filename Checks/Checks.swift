@@ -46,7 +46,7 @@ final class Checks: XCTestCase {
         XCUIDevice.shared.press(.home)
         wait(1.5)
         shot("home-before")
-        guard add(page: 1) else { note("tree", home.debugDescription); shot("stuck"); return }
+        guard add(page: 1) else { note("tree", home.debugDescription); shot("stuck"); XCTFail("no gallery"); return }
         wait(6)
         look(1)
         // The rest through the menu of the widget itself.
@@ -196,9 +196,12 @@ final class Checks: XCTestCase {
         guard search.waitForExistence(timeout: 8) else { return false }
         search.tap(); wait(0.8); search.typeText("Nyx"); wait(1.5)
         shot("step-search-\(step)")
-        guard tap("Nyx Tank") else { return false }
-        wait(2)
-        return true
+        // A phone that just met the app takes a while to find its widgets.
+        for _ in 0 ..< 8 {
+            if tap("Nyx Tank", timeout: 5) { wait(2); return true }
+            search.typeText(XCUIKeyboardKey.delete.rawValue); wait(4); search.typeText("x")
+        }
+        return false
     }
 
     @discardableResult
