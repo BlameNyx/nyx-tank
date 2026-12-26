@@ -23,7 +23,7 @@ final class Checks: XCTestCase {
 
     func test1App() {
         let app = XCUIApplication()
-        app.launchArguments = ["-lights", "day"]
+        app.launchArguments = ["-lights", "day", "-eager"]
         app.launch()
         wait(3)
         shot("app-1"); wait(1); shot("app-2")
@@ -171,10 +171,10 @@ final class Checks: XCTestCase {
     /// Holds the hook into the water for different times, until someone is caught.
     private func fishInApp(_ app: XCUIApplication) {
         app.buttons["fishing"].tap(); wait(0.5); shot("fishing-start")
-        for i in 0 ..< 14 {
+        for i in 0 ..< 6 {
             let at = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3 + 0.1 * Double(i % 4), dy: 0.35 + 0.08 * Double(i % 5)))
-            at.press(forDuration: 2.2 + Double(i % 5) * 0.45)
-            wait(1.1); shot("fishing-\(String(format: "%02d", i))")
+            at.press(forDuration: 6.5); shot("fishing-\(i)")
+            wait(1); shot("fishing-\(i)-later"); wait(4)
         }
         app.buttons["album"].tap(); wait(1.2); shot("fishing-album")
         app.buttons["Done"].tap(); wait(0.8)

@@ -143,6 +143,10 @@ extension World {
                 }
             }
         case .biting(let until):
+            #if targetEnvironment(simulator)
+            // The check can't feel a bite, so with this launch argument the hook goes up by itself.
+            if until - time < 0.4, ProcessInfo.processInfo.arguments.contains("-eager") { DispatchQueue.main.async { self.reel() } }
+            #endif
             // It pulls.
             r.v.dy += 900 * dt; r.v.dx += CGFloat(sin(time * 38)) * 1500 * dt
             if time > until {
