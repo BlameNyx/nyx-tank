@@ -19,17 +19,19 @@ extension Layout {
 
 /// When a fish starts and how long it takes. Together at most 1.9 seconds, because iOS cuts everything off after two.
 struct Dash: Equatable {
-    var delay: Double, time: Double
+    var delay: Double, time: Double, slow: Bool
 
     /// The shock runs through the water: who is close to the finger goes first.
     init(_ from: CGPoint, finger: CGPoint?, across: CGFloat, dice: CGFloat, slow: Bool) {
         let far = finger.map { min(1, hypot($0.x - from.x, $0.y - from.y) / across) } ?? dice
         delay = Double(far) * 0.45 + Double(dice) * 0.08
+        self.slow = slow
         time = slow ? 1.85 - delay : 0.95 + Double(dice) * 0.35
     }
 
     var flip: Animation { .easeInOut(duration: 0.24).delay(delay) }
-    var across: Animation { .timingCurve(0.35, 0, 0.12, 1, duration: time).delay(delay) }
+    /// Off with a jerk, then gliding, so a looping still happens on the way. The whale takes its time.
+    var across: Animation { (slow ? Animation.easeInOut(duration: time) : Animation.timingCurve(0.3, 0.1, 0.4, 1, duration: time)).delay(delay) }
     var down: Animation { .easeInOut(duration: time).delay(delay) }
 }
 

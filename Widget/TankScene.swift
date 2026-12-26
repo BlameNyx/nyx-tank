@@ -39,7 +39,8 @@ struct TankScene: View {
             server
             ForEach(swimmers) { swimmer($0) }
             ForEach(Array(kit.tank.crashed.prefix(3).enumerated()), id: \.offset) { i, _ in bellyUp(i) }
-            plume
+            // Without an animation around it nothing would rise.
+            ZStack { plume }.frame(width: W, height: H).animation(.linear(duration: 1.8), value: step)
             Pic(kit.sand(mood)).position(x: W / 2, y: H - (kit.layout.floor + 7) / 2)
             ForEach(Array(kit.tank.asleep.prefix(tiny ? 3 : 4).enumerated()), id: \.offset) { i, _ in sleeper(i) }
             Version().position(x: W / 2, y: H - 9)
