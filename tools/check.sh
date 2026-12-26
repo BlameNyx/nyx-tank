@@ -40,7 +40,7 @@ xcrun simctl spawn "$phone" log stream --style compact --level default \
 (while sleep 1; do for p in $(pgrep -f '(NyxTankWidget|WhoseTurn).appex/'); do footprint "$p" 2> /dev/null | grep -m1 -E 'Footprint:' | sed "s/^/$(date +%T) $(basename "$(ps -o comm= -p "$p")") /"; done; done) > out/memory.log 2>&1 & memory=$!
 xcrun simctl io "$phone" recordVideo --codec=h264 --force out/film.mov > /dev/null 2>&1 & film=$!
 xcodebuild test-without-building -project NyxTank.xcodeproj -scheme NyxTank -destination "id=$phone" -derivedDataPath build-sim \
-  ${ONLY:+"-only-testing:Checks/Checks/$ONLY"} -resultBundlePath Checks.xcresult > out/test.log 2>&1 & test=$!
+  $(for t in ${ONLY:-}; do echo "-only-testing:Checks/Checks/$t"; done) -resultBundlePath Checks.xcresult > out/test.log 2>&1 & test=$!
 # A simulator that hangs shouldn't take the pictures and logs with it.
 (sleep ${LIMIT:-900}; echo "Too slow, stopped."; kill -INT $test) & limit=$!
 wait $test; kill $limit 2> /dev/null
@@ -61,4 +61,6 @@ for test in json.load(open('shots/manifest.json')):
         shutil.copy('shots/' + a['exportedFileName'], 'out/shots/' + stem.split('_')[0] + ext)
 PY
 (cd out && zip -qr shots.zip shots && rm -r shots)
+# GitHub takes no empty files.
+find out -type f -empty -delete
 ls -lh out

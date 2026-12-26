@@ -8,7 +8,7 @@ on:
         type: boolean
         default: true
       only:
-        description: One check instead of all, like test3Clock
+        description: Only these checks, like test3Clock or test0Burst test1App
         type: string
         default: ""
 
