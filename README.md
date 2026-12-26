@@ -7,7 +7,9 @@ A fish tank for the iPhone, where every container on a home server is a fish.
 - **Asleep on the sand:** stopped on purpose. **Belly-up:** crashed.
 - **The light follows the clock.** The crab has the news.
 
-**Fishing, on the widget.** Tap the water to drop the hook, tap again when someone's mouth is at it. Whoever you catch goes into the album, and a tap on the crab opens it. The whale only bites right at its mouth.
+**The widget rests until you tap it.** Then everyone darts off, starting next to your finger, with loopings and a cloud of bubbles, and settles somewhere else. Without a tap they move every five minutes.
+
+**Fishing, in the app.** Hold the water and keep the hook still. Someone comes to look, nibbles, and bites: let go right then. Whoever you catch goes into the album. The whale only gives you a moment.
 
 **Fresh fish on demand.** The Shortcuts app has an action, "Refresh the Tank", for example for an automation.
 
@@ -27,19 +29,16 @@ A second widget in the same app (`Turn/`): one Claude project as a chess clock. 
 
 **With real projects.** `Turn/turn.json` can name a `feed` and a `key`. `server/turn/` has the other side, one file for Node without packages: it keeps the newest state, tells the widget, and pokes the phone through Apple's widget push when a turn changes. iOS limits how many pokes get through, so the widget also looks by itself about every twenty minutes. A poke carries no content, the widget still has to reach the feed.
 
-## How can a widget swim?
+## How does a widget move?
 
-iOS doesn't let a widget play animations. The one thing it moves by itself is a clock hand: a turn at a constant speed. Everything here is made of such turns:
+iOS doesn't let a widget play animations, with two exceptions.
 
-- Two turns against each other make an oval instead of a circle, and a third one keeps the fish upright (`Widget/Hand.swift`).
-- A fish that turns around is two pictures, each seen through half a plane that turns far below the tank.
-- Light and bubbles hang on wheels that are much bigger than the widget.
-
-The turning itself is a private effect of WidgetKit, found through [ClockHandKit](https://github.com/giljihun/ClockHandKit) (MIT). If Apple ever takes it away, the tank becomes a still picture.
+- **A clock hand** turns by itself, all the time. Up to version 0.6 the fish hung on such hands, found through [ClockHandKit](https://github.com/giljihun/ClockHandKit) (MIT). It works, but iOS moves the hands of a widget only 13 to 19 times a second, so it never looked smooth. The chess clock still uses them, because it is a clock.
+- **From one picture to the next** iOS animates at the full frame rate, for two seconds at most. That is what the tank does now. Every value can only go straight from the old one to the new one, but a turn may go around many times, and wagging tails and loopings are made of those (`Widget/Moves.swift`).
 
 ## Build
 
-Actions → Build → Run workflow. It leaves an unsigned `NyxTank.ipa` in the `dev` release, with pictures and a film from a simulated iPhone. On a simulated Home Screen no widget moves, not even a plain timer, so look at the fish in the widget gallery there. The fish in `Shared/tank.json` are made up.
+Actions → Build → Run workflow. It leaves an unsigned `NyxTank.ipa` in the `dev` release, with pictures and a film from a simulated iPhone. On a simulated Home Screen clock hands stand still. The fish in `Shared/tank.json` are made up.
 
 **On your own phone**, with a paid Apple Developer team: `tools/install.sh` builds, signs and installs on a Mac with Xcode, and `tools/install.sh --check` says what's missing. With a free team, `tools/install.sh --test` installs a separate "Tank test" app instead, with its own ids and without widget push, good for 7 days. Widget push needs this signature. Your own `tank.json` and `turn.json` go into `private/`, which git ignores.
 

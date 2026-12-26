@@ -5,6 +5,7 @@ final class Props {
     let mood: Mood
     let water: Image, beam: Image, beamSize: CGSize, sand: Image, surface: Image
     let plants: [(Image, CGFloat)], server: Image, crab: Image, sleeper: Image, floater: Image, zzz: Image
+    let hook = Image(uiImage: Art.hook(worm: true)), bareHook = Image(uiImage: Art.hook(worm: false))
     let size: CGSize, k: CGFloat, floor: CGFloat
 
     init(_ world: World, _ mood: Mood) {
@@ -57,14 +58,17 @@ struct Stage {
         g.draw(props.water, in: CGRect(origin: .zero, size: world.size))
         beams(g)
         bottom(g)
-        for f in world.fish where !f.isWhale { fish(g, f) }
-        for f in world.fish where f.isWhale { fish(g, f) }
+        // Not the one on the hook.
+        let free = world.fish.filter { $0.c.name != world.caught?.name }
+        for f in free where !f.isWhale { fish(g, f) }
+        for f in free where f.isWhale { fish(g, f) }
         flakes(g)
         for (i, c) in world.tank.crashed.prefix(5).enumerated() { bellyUp(g, i, there: arrived(c)) }
         bubbles(g)
         sand(g)
         surface(g)
         crab(g)
+        fishing(g)
         tag(g)
     }
 
@@ -181,7 +185,7 @@ struct Stage {
     }
 
     /// A speech bubble whose tail ends at `tail`. It stays inside the glass.
-    private func say(_ g: GraphicsContext, _ words: String, tail: CGPoint, ink: Ink, paper: Ink) {
+    func say(_ g: GraphicsContext, _ words: String, tail: CGPoint, ink: Ink, paper: Ink) {
         let text = g.resolve(Text(words).font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(ink.color))
         let room = text.measure(in: CGSize(width: W - 60, height: 60)), w = room.width + 26, h = room.height + 14
         let x = min(max(tail.x - w / 2, 12), W - 12 - w), box = CGRect(x: x, y: tail.y - 10 - h, width: w, height: h)

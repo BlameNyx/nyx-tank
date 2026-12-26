@@ -31,7 +31,7 @@ struct WhoIsHere: View {
 
     private func row(_ c: Container) -> some View {
         HStack(spacing: 12) {
-            Image(uiImage: portrait(c)).frame(width: 52, height: 30)
+            Image(uiImage: Self.portrait(c, tank)).frame(width: 52, height: 30)
             Text(c.name).lineLimit(1)
             Spacer(minLength: 8)
             if c.state == .running {
@@ -44,7 +44,7 @@ struct WhoIsHere: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func portrait(_ c: Container) -> UIImage {
+    static func portrait(_ c: Container, _ tank: Tank) -> UIImage {
         Art.picture(52, 30) { g in
             if c == tank.whale { Art.whaleTail(g, 18); Art.whaleBody(g, 18); return }
             let s: CGFloat = c.state == .running ? min(14, Layout.length(c.mb, 0.72)) : 10

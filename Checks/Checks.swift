@@ -1,7 +1,7 @@
 import XCTest
 
 /// Opens the app, puts the widgets on a real (simulated) Home Screen, and takes pictures of everything.
-/// The pictures are looked at by hand: do they look right, and did the fish move between two of them?
+/// The pictures are looked at by hand: do they look right?
 final class Checks: XCTestCase {
     private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
@@ -34,6 +34,7 @@ final class Checks: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: 0.93)).tap(); wait(0.4); shot("app-crab")
         app.buttons["list"].tap(); wait(1.2); shot("app-list")
         app.buttons["Done"].tap()
+        fishInApp(app)
         // By now the pretend server has news. See tools/pretend.py.
         for i in 0 ..< 14 { shot("live-\(String(format: "%02d", i))"); wait(2.2) }
         XCTAssertEqual(app.state, .runningForeground)
@@ -127,55 +128,51 @@ final class Checks: XCTestCase {
         wait(for: [told], timeout: 10)
     }
 
-    /// Two pictures. On a simulated Home Screen no widget moves, not even a plain timer. In the gallery they do.
     private func look(_ size: Int) {
-        for i in 0 ..< 2 { shot("widget-\(size)-\(i)"); wait(1) }
-        fish(size)
+        shot("widget-\(size)")
+        burst(size)
     }
 
-    /// Drops the hook and pulls it up until someone bites, then looks into the album.
-    private func fish(_ size: Int) {
-        let water = home.coordinate(withNormalizedOffset: CGVector(dx: size == 0 ? 0.24 : 0.5, dy: 0.17))
+    /// Taps the water a few times. The number of bursts is on the tank. The film shows how they move.
+    private func burst(_ size: Int) {
         let tank = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Fish tank: '")).firstMatch
-        var story = ""
         // Until the widget is drawn, a tap would open the app.
         _ = tank.waitForExistence(timeout: 40)
-        for i in 0 ..< 12 {
-            water.tap(); wait(1.8)
-            if i == 0 { shot("fishing-\(size)-hook") }
-            story += "\(i) hook: \(tank.exists ? tank.label : "?")\n"
-            wait(Double(i % 4))
-            water.tap(); wait(1.8)
-            let line = tank.exists ? tank.label : "?"
-            story += "\(i) up: \(line)\n"
-            if i == 0 { shot("fishing-\(size)-first") }
-            if line.contains("to go") || line.contains("whale") { shot("fishing-\(size)-caught"); break }
-        }
-        wait(11); shot("fishing-\(size)-calm")
-        story += "calm: \(tank.exists ? tank.label : "?")\n"
-        if tap("Show the album", exact: true, timeout: 4) {
-            wait(2); shot("fishing-\(size)-album")
-            water.tap(); wait(2); shot("fishing-\(size)-closed")
-        } else {
-            story += "no album button\n"
+        var story = "before: \(tank.value ?? "?")\n"
+        let before = tank.value as? String
+        for i in 0 ..< 4 {
+            home.coordinate(withNormalizedOffset: CGVector(dx: size == 0 ? 0.24 : i % 2 == 0 ? 0.3 : 0.7, dy: 0.17)).tap()
+            wait(3); shot("burst-\(size)-\(i)")
+            story += "\(i): \(tank.exists ? tank.value ?? "?" : "gone") \(tank.exists ? tank.label : "")\n"
         }
         note("story-\(size)", story)
-        XCTAssertNotEqual(home.state, .notRunning)
+        XCTAssertNotEqual(tank.value as? String, before, "nothing moved")
+        guard size == 3, tap("Show the album", exact: true, timeout: 4) else { return }
+        // The crab leads to the album in the app.
+        let app = XCUIApplication()
+        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'caught'")).firstMatch.waitForExistence(timeout: 20))
+        shot("album-from-widget")
+        XCUIDevice.shared.press(.home); wait(2)
+    }
+
+    /// Holds the hook into the water for different times, until someone is caught.
+    private func fishInApp(_ app: XCUIApplication) {
+        app.buttons["fishing"].tap(); wait(0.5); shot("fishing-start")
+        for i in 0 ..< 14 {
+            let at = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3 + 0.1 * Double(i % 4), dy: 0.35 + 0.08 * Double(i % 5)))
+            at.press(forDuration: 2.2 + Double(i % 5) * 0.45)
+            wait(1.1); shot("fishing-\(String(format: "%02d", i))")
+        }
+        app.buttons["album"].tap(); wait(1.2); shot("fishing-album")
+        app.buttons["Done"].tap(); wait(0.8)
+        app.buttons["fishing"].tap(); wait(0.4)
     }
 
     /// Long press, Edit, Add Widget, search, swipe to the size, Add Widget, Done.
     private func add(page: Int) -> Bool {
         guard gallery("\(page)") else { return false }
         for _ in 0 ..< page { home.swipeLeft(); wait(0.8) }
-        // In the gallery the fish swim, so this shows whether Clock and iOS agree on where they are.
-        var times = ""
-        for i in 0 ..< 3 {
-            let before = Date().timeIntervalSince1970
-            shot("swim-\(i)")
-            times += "\(i) \(before) \(Date().timeIntervalSince1970)\n"
-            wait(4)
-        }
-        note("times", times)
+        shot("gallery")
         guard tap("Add Widget") else { return false }
         wait(1.5)
         if !tap("Done", exact: true, timeout: 3) { XCUIDevice.shared.press(.home) }

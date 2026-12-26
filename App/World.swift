@@ -42,7 +42,7 @@ final class World {
     struct Bubble { var p: CGPoint; var r: CGFloat; var sway: CGFloat }
 
     private(set) var tank: Tank
-    private(set) var fish: [Fish] = []
+    var fish: [Fish] = []
     private(set) var flakes: [Flake] = []
     private(set) var bubbles: [Bubble] = []
     private(set) var size = CGSize.zero
@@ -51,6 +51,12 @@ final class World {
     private(set) var picked: String?
     /// What just happened. The crab says it for a while.
     private(set) var news: String?
+    /// The line in the water, while a finger holds it. See Rod.swift.
+    var rod: Rod?
+    var caught: Catch?
+    /// Who doesn't want to see the hook until when.
+    var shy: [String: Double] = [:]
+    var feel: ((Feel) -> Void)?
     private var rim: CGFloat = 0
     private var pickedUntil: Double = 0, newsUntil: Double = 0
     private var last: Date?
@@ -82,14 +88,14 @@ final class World {
         }
     }
 
-    private func pictures(_ r: Role) -> (body: Image, tail: Image) {
-        let s = r.s, w = s * (r.isWhale ? 3 : 3.2), h = s * (r.isWhale ? 1.5 : 2.1)
-        return (Image(uiImage: Art.picture(w, h) { r.isWhale ? Art.whaleBody($0, s) : Art.fishBody($0, s, r.ink, striped: r.striped) }),
-                Image(uiImage: Art.picture(w, h) { r.isWhale ? Art.whaleTail($0, s) : Art.fishTail($0, s, r.ink) }))
+    func pictures(_ s: CGFloat, _ isWhale: Bool, _ ink: Ink, _ striped: Bool) -> (body: Image, tail: Image) {
+        let w = s * (isWhale ? 3 : 3.2), h = s * (isWhale ? 1.5 : 2.1)
+        return (Image(uiImage: Art.picture(w, h) { isWhale ? Art.whaleBody($0, s) : Art.fishBody($0, s, ink, striped: striped) }),
+                Image(uiImage: Art.picture(w, h) { isWhale ? Art.whaleTail($0, s) : Art.fishTail($0, s, ink) }))
     }
 
     private func born(_ r: Role) -> Fish {
-        let look = pictures(r)
+        let look = pictures(r.s, r.isWhale, r.ink, r.striped)
         var f = Fish(c: r.c, s: r.s, goal: r.s, isWhale: r.isWhale, ink: r.ink, striped: r.striped, body: look.body, tail: look.tail, drawnAt: r.s)
         f.p = r.start; f.home = r.home
         f.heading = r.heading; f.facing = r.heading; f.beat = .random(in: 0 ... 6)
@@ -135,7 +141,7 @@ final class World {
                 var f = fish[i]
                 let wasWhale = f.isWhale
                 if r.isWhale != f.isWhale || r.striped != f.striped || abs(r.s / f.drawnAt - 1) > 0.05 {
-                    let look = pictures(r)
+                    let look = pictures(r.s, r.isWhale, r.ink, r.striped)
                     (f.body, f.tail, f.drawnAt, f.isWhale, f.striped) = (look.body, look.tail, r.s, r.isWhale, r.striped)
                 }
                 // Everyone keeps their lane, so the tank stays calm. Only who left the school or became the whale finds a new one.
@@ -180,6 +186,11 @@ final class World {
         }
     }
 
+    /// The crab says it for a while.
+    func tell(_ words: String) { news = words; newsUntil = time + 5 }
+
+    func bubble(_ at: CGPoint) { bubbles.append(Bubble(p: at, r: .random(in: 1.4 ... 4.5), sway: .random(in: 0 ... 6))) }
+
     // MARK: Fingers
 
     /// A tap on a fish says who it is. A tap on the water drops food.
@@ -210,6 +221,7 @@ final class World {
         if time > pickedUntil { picked = nil }
         if time > newsUntil { news = nil }
         feed(dt)
+        fishing(dt)
         for i in fish.indices { fish[i].fate == .stays ? swim(i, dt) : go(i, dt) }
         let before = fish.count
         fish.removeAll { $0.gone >= 1 }
@@ -223,7 +235,9 @@ final class World {
         var want = CGVector(dx: f.heading * f.cruise, dy: (f.home + sin(t * 0.7 + f.beat) * 7 * k - f.p.y) * 0.8)
         var grip: CGFloat = 2.2
 
-        if let j = flakes.indices.first(where: { flakes[$0].hunters.contains(i) }) {
+        if let hook = hunger(f) {
+            want = hook; grip = 7
+        } else if let j = flakes.indices.first(where: { flakes[$0].hunters.contains(i) }) {
             // Dinner.
             let to = CGVector(dx: flakes[j].p.x - f.p.x - f.facing * f.s * 0.6, dy: flakes[j].p.y - f.p.y), far = max(1, hypot(to.dx, to.dy))
             let speed: CGFloat = f.isWhale ? 46 : 105

@@ -14,11 +14,9 @@ struct Layout: Sendable {
         var members: [Member]
         var w: CGFloat, h: CGFloat
         var isWhale = false
-        /// Someone of this school is on the hook. The others stay where they were.
-        var missesOne = false
-        /// The path is an oval around `cx, cy`, `X` wide and `Y` high to each side, once around in `period` seconds.
+        /// They stay around `cx, cy`, up to `X` to each side and `Y` up and down. `phase` sets everyone apart.
         var cx: CGFloat = 0, cy: CGFloat = 0, X: CGFloat = 0, Y: CGFloat = 0
-        var period: Double = 30, phase: Double = 0
+        var phase: Double = 0
         var id: String { members[0].c.name }
     }
 
@@ -73,9 +71,6 @@ struct Layout: Sendable {
             let reach = max(4, W / 2 - g.w * 0.46)
             g.X = reach * (0.62 + 0.38 * dice.next())
             g.Y = (dice.next() < 0.5 ? -1 : 1) * (4 + 8 * dice.next()) * k
-            // iOS turns the hands only 15 to 20 times a second. A slow fish makes steps too small to see.
-            let speed = (g.members.count > 1 ? 10 : 7) + 6 * dice.next()
-            g.period = max(18, Double(2 * .pi * g.X / speed))
             g.cx = W / 2 + (dice.next() - 0.5) * 2 * max(0, reach - g.X)
             g.phase = Double(row) * 2.39996 + Double(dice.next() - 0.5) * 0.8
             all[lanes[j]] = g
@@ -83,7 +78,7 @@ struct Layout: Sendable {
         if let i = all.firstIndex(where: \.isWhale) {
             all[i].cx = W / 2; all[i].cy = lo + (hi - lo) * (low ? 0.46 : 0.38)
             all[i].X = max(4, W / 2 - all[i].w * 0.36); all[i].Y = 9 * k
-            all[i].period = 74; all[i].phase = 2.2
+            all[i].phase = 2.2
         }
         groups = all
     }

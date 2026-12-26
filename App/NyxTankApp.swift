@@ -24,6 +24,10 @@ struct TankScreen: View {
     @State private var light = Mood(rawValue: UserDefaults.standard.string(forKey: "lights") ?? "")
     @State private var line = 0
     @State private var showsList = false
+    @State private var showsAlbum = false
+    @State private var fishing = false
+    /// A finger holds the line.
+    @State private var holds = false
     @Environment(\.scenePhase) private var phase
 
     /// Keeps the drawn props between frames.
@@ -54,7 +58,8 @@ struct TankScreen: View {
             }
             .ignoresSafeArea()
             .contentShape(Rectangle())
-            .gesture(SpatialTapGesture(coordinateSpace: .global).onEnded { tap($0.location) })
+            .gesture(SpatialTapGesture(coordinateSpace: .global).onEnded { tap($0.location) }, isEnabled: !fishing)
+            .gesture(hold, isEnabled: fishing)
             .accessibilityElement()
             .accessibilityLabel("Fish tank, \(world.tank.count) containers")
             .accessibilityIdentifier("tank")
@@ -62,6 +67,12 @@ struct TankScreen: View {
         .overlay(alignment: .topTrailing) { buttons }
         .overlay(alignment: .bottom) { Version(size: 12).padding(.bottom, 4).allowsHitTesting(false).accessibilityIdentifier("version") }
         .sheet(isPresented: $showsList) { WhoIsHere(tank: tank, heard: heard) }
+        .sheet(isPresented: $showsAlbum) { AlbumSheet(tank: tank) }
+        .onAppear { world.feel = Self.feel }
+        .onOpenURL { url in
+            Album.take(from: url)
+            if url.host == "album" { showsAlbum = true }
+        }
         .task(id: phase) { await listen() }
         .onChange(of: phase, initial: true) { _, now in
             now == .active ? tilt.start() : tilt.stop()
@@ -97,6 +108,18 @@ struct TankScreen: View {
             }
             .accessibilityLabel("Who is in the tank")
             .accessibilityIdentifier("list")
+            Button { fish() } label: {
+                Image(systemName: fishing ? "xmark" : "figure.fishing").frame(width: 30, height: 30)
+            }
+            .accessibilityLabel(fishing ? "Stop fishing" : "Go fishing")
+            .accessibilityIdentifier("fishing")
+            if fishing {
+                Button { showsAlbum = true } label: {
+                    Image(systemName: "book.fill").frame(width: 30, height: 30)
+                }
+                .accessibilityLabel("Album")
+                .accessibilityIdentifier("album")
+            }
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
@@ -110,10 +133,39 @@ struct TankScreen: View {
         UserDefaults.standard.set(light?.rawValue, forKey: "lights")
     }
 
+    private func fish() {
+        fishing.toggle()
+        if fishing { world.tell("Hold the water. Let go when it bites!") } else { world.rod = nil; world.letGo() }
+    }
+
+    /// A finger with a line on it.
+    private var hold: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { touch in
+                guard !onCrab(touch.startLocation) else { return }
+                if holds { world.drag(touch.location) } else { holds = true; world.cast(touch.location) }
+            }
+            .onEnded { touch in
+                holds = false
+                if onCrab(touch.startLocation) { showsAlbum = true } else { world.reel() }
+            }
+    }
+
+    private func onCrab(_ at: CGPoint) -> Bool { at.y > world.ground - 74 * world.k && at.x > world.size.width - 90 * world.k }
+
+    private static func feel(_ what: Feel) {
+        switch what {
+        case .nibble: UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        case .bite: UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        case .caught: UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case .lost: UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        }
+    }
+
     private func tap(_ at: CGPoint) {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         let k = world.k, W = world.size.width
-        if at.y > world.ground - 74 * k, at.x > W - 90 * k {
+        if onCrab(at) {
             line += 1 // the crab and its bubble
         } else if abs(at.x - W * 0.4) < 26 * k, at.y > world.ground - 42 * k {
             showsList = true // the little server

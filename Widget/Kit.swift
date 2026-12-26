@@ -39,38 +39,23 @@ final class Kit: Sendable {
 
     enum Part: String { case all, tail, body }
 
-    func group(_ g: Layout.Group, right: Bool, _ part: Part = .all) -> UIImage {
-        once("\(g.members.map(\.c.name).joined(separator: ",")) \(right) \(part.rawValue)") {
-            Art.picture(g.w, g.h) { c in
-                for m in g.members {
-                    c.saveGState()
-                    c.translateBy(x: m.x, y: m.y)
-                    if !right { c.scaleBy(x: -1, y: 1) }
-                    if part != .body { g.isWhale ? Art.whaleTail(c, m.s) : Art.fishTail(c, m.s, m.ink) }
-                    if part != .tail { g.isWhale ? Art.whaleBody(c, m.s) : Art.fishBody(c, m.s, m.ink, striped: m.striped) }
-                    c.restoreGState()
-                }
-            }
-        }
-    }
-
-    /// A fish that swims alone, cut close: only as wide as what is drawn. `x` is where the middle of the picture belongs.
-    func piece(_ g: Layout.Group, _ part: Part) -> (image: UIImage, x: CGFloat) {
-        let m = g.members[0], s = m.s
+    /// One fish that looks right, cut close: only as wide as what is drawn. `x` is where the middle of the picture belongs.
+    func piece(_ m: Layout.Member, whale: Bool, _ part: Part) -> (image: UIImage, x: CGFloat) {
+        let s = m.s
         let (from, to): (CGFloat, CGFloat) = switch part {
-        case .all: (g.isWhale ? -1.42 : -1.56, 1.06)
-        case .tail: (g.isWhale ? -1.42 : -1.56, -0.62)
+        case .all: (whale ? -1.42 : -1.56, 1.06)
+        case .tail: (whale ? -1.42 : -1.56, -0.62)
         case .body: (-1.08, 1.06)
         }
         let middle = (from + to) / 2 * s
         let image = once("piece \(m.c.name) \(part.rawValue)") {
-            Art.picture((to - from) * s, g.h) { c in
+            Art.picture((to - from) * s, s * (whale ? 1.5 : 2.1)) { c in
                 c.translateBy(x: -middle, y: 0)
-                if part != .body { g.isWhale ? Art.whaleTail(c, s) : Art.fishTail(c, s, m.ink) }
-                if part != .tail { g.isWhale ? Art.whaleBody(c, s) : Art.fishBody(c, s, m.ink, striped: m.striped) }
+                if part != .body { whale ? Art.whaleTail(c, s) : Art.fishTail(c, s, m.ink) }
+                if part != .tail { whale ? Art.whaleBody(c, s) : Art.fishBody(c, s, m.ink, striped: m.striped) }
             }
         }
-        return (image, middle + m.x)
+        return (image, middle)
     }
 
     func water(_ mood: Mood) -> UIImage {
