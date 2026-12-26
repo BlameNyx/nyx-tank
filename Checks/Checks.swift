@@ -40,6 +40,19 @@ final class Checks: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
+    /// The widget's bursts, in the app, because a simulated Home Screen leaves their animation out. To be watched in the film.
+    func test0Burst() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-burst"]
+        app.launch()
+        wait(3); shot("motion-rest")
+        for (x, y) in [(0.3, 0.3), (0.7, 0.6), (0.5, 0.45), (0.2, 0.7)] {
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
+            wait(3)
+        }
+        shot("motion-end")
+    }
+
     func test2Widgets() {
         XCUIApplication().launch() // so that iOS knows about its widgets
         wait(2)

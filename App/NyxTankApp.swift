@@ -9,7 +9,16 @@ private let clock = Logger(subsystem: "com.yhirsh.nyxtank", category: "clock")
 @main
 struct NyxTankApp: App {
     var body: some Scene {
-        WindowGroup { TankScreen().preferredColorScheme(.dark).statusBarHidden() }
+        WindowGroup { screen.preferredColorScheme(.dark).statusBarHidden() }
+    }
+
+    @ViewBuilder
+    private var screen: some View {
+        #if targetEnvironment(simulator)
+        if BurstPreview.isOn { BurstPreview() } else { TankScreen() }
+        #else
+        TankScreen()
+        #endif
     }
 }
 

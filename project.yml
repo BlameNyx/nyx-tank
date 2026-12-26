@@ -14,7 +14,8 @@ targets:
   NyxTank:
     type: application
     platform: iOS
-    sources: [App, Shared]
+    # The widget's scene comes along for the check, see App/BurstPreview.swift.
+    sources: [App, Shared, { path: Widget, includes: [TankScene.swift, Kit.swift, Moves.swift] }]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yhirsh.nyxtank
