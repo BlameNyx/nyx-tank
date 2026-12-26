@@ -42,8 +42,13 @@ xcrun simctl io "$phone" recordVideo --codec=h264 --force out/film.mov > /dev/nu
 xcodebuild test-without-building -project NyxTank.xcodeproj -scheme NyxTank -destination "id=$phone" -derivedDataPath build-sim \
   $(for t in ${ONLY:-}; do echo "-only-testing:Checks/Checks/$t"; done) -resultBundlePath Checks.xcresult > out/test.log 2>&1 & test=$!
 # A simulator that hangs shouldn't take the pictures and logs with it.
+# Meanwhile the log goes out every minute, with who keeps this Mac busy.
+[ -z "${GH_TOKEN:-}" ] || (while sleep 60; do
+  { date; uptime; memory_pressure -Q 2> /dev/null; ps -Ao pcpu,rss,comm -r | head -8; tail -60 out/test.log; } > /tmp/live.log
+  gh release upload dev /tmp/live.log --clobber > /dev/null 2>&1
+done) & live=$!
 (sleep ${LIMIT:-900}; echo "Too slow, stopped."; kill -INT $test) & limit=$!
-wait $test; kill $limit 2> /dev/null
+wait $test; kill $limit $live 2> /dev/null
 grep -E "Test Case .*(passed|failed)|error:" out/test.log | sort -u | head -30
 kill -INT $film; wait $film
 kill $log $server $memory ${turn:-}
