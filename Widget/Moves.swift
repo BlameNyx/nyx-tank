@@ -36,11 +36,11 @@ struct Dash: Equatable {
 extension View {
     /// To and fro `times` times during a step, `far` to one side and back. It ends where it began.
     func wags(_ far: CGFloat, times: Int, step: Int) -> some View {
-        let turn = Angle.degrees(Double(step * times) * 360)
+        let turn = Double(step * times) * 360
         return self
-            .rotationEffect(turn).offset(x: -far / 4)
-            .rotationEffect(-2 * turn).offset(x: -far / 4)
-            .rotationEffect(turn).offset(x: far / 2)
+            .rotationEffect(.degrees(turn)).offset(x: -far / 4)
+            .rotationEffect(.degrees(-2 * turn)).offset(x: -far / 4)
+            .rotationEffect(.degrees(turn)).offset(x: far / 2)
     }
 
     /// A looping: once up and over, with the nose always in front. `count` is how many there were so far.
