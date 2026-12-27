@@ -1,0 +1,35 @@
+# Puts the demo page online: https://rematchil.github.io/nyx-tank/
+# Needs Settings → Pages → Source: GitHub Actions, once.
+name: Demo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [server/web/**, pictures/share.jpg, tools/demo.py, .github/workflows/demo.yml]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: demo
+  cancel-in-progress: true
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.online.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/demo.py demo
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: demo
+      - id: online
+        uses: actions/deploy-pages@v5

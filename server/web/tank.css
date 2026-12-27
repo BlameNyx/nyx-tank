@@ -12,10 +12,11 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; background: 
 button:active { transform: scale(.94) }
 nav button { width: 40px; padding: 0; display: grid; place-items: center }
 button:hover, button[aria-pressed=true], button[aria-expanded=true] { background: #042c53; color: #fff }
-button:focus-visible, aside:focus-visible { outline: 3px solid #fac775; outline-offset: 2px }
+button:focus-visible, #demo a:focus-visible, aside:focus-visible { outline: 3px solid #fac775; outline-offset: 2px }
 nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
 #demo { position: fixed; left: 50%; transform: translateX(-50%); bottom: 8px; display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 14px }
-#demo span { background: #042c53; color: #fff; border-radius: 22px; padding: 10px 14px }
+#demo span, #demo a { background: #042c53; color: #fff; border-radius: 22px; padding: 10px 14px; text-decoration: none }
+#demo a:hover { background: #185fa5 }
 #who { position: fixed; right: 12px; top: 58px; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 74px); overflow-y: auto; background: #06213ff5; color: #fff; border-radius: 20px; padding: 8px 8px 10px; box-shadow: 0 14px 44px #020b1c80; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent }
 #who h2 { font-size: 13px; margin: 10px 8px 4px; color: #b9d6f2 }
 #who button { box-shadow: none; width: 100%; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; background: none; color: #fff; border-radius: 12px; padding: 4px 8px; min-height: 40px }
@@ -23,6 +24,6 @@ nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-wi
 #who canvas { width: 52px; height: 30px }
 #who b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #who i { font-style: normal; font-size: 13px; color: #b9d6f2; font-variant-numeric: tabular-nums }
-@media (max-width: 460px) { #demo { font-size: 13px; gap: 4px } #demo button, #demo span { padding-inline: 10px } #names { display: none } }
+@media (max-width: 460px) { #demo { font-size: 13px; gap: 4px } #demo button, #demo span, #demo a { padding-inline: 10px } #names { display: none } }
 @media (max-height: 300px) { header, nav, #demo { display: none } }
 @media (prefers-reduced-motion: reduce) { button { transition: none } button:active { transform: none } }

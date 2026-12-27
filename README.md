@@ -1,33 +1,69 @@
 # Nyx Tank 🐋
 
-A fish tank for the iPhone, where every container on a home server is a fish.
+**A fish tank where every fish is one of your Docker containers.** The more memory it eats, the bigger the fish. When one crashes, it floats belly-up.
 
-- **The more memory it uses, the bigger the fish.** Whoever eats at least twice as much as the next one is the whale.
-- **One family, one color.** `shop-api` and `shop-web` match, and the small ones swim together.
-- **Asleep on the sand:** stopped on purpose. **Belly-up:** crashed.
-- **The light follows the clock.** The crab has the news.
+![A tank full of fish. The whale is a browser with 1.3 GB. A fish called movies crashes, floats belly-up to the surface, and comes back.](pictures/tank.gif)
 
-**Live.** `tank.json` can name a `feed`: an address, for example of the server at home, that answers with the same kind of file.
+**[Try it in your browser](https://rematchil.github.io/nyx-tank/)**, with made-up fish and nothing to install.
 
-```json
-{ "feed": "http://…/tank.json", "running": { "name": 12.5 }, "asleep": ["name"], "crashed": ["name"] }
-```
+## Get your own
 
-`server/` has a small one for Docker, in two containers that can look but not touch. Running ones come with their memory in MB. While the app is open it asks every five seconds, and things happen: a container that stops sinks to the sand and sleeps, one that crashes turns belly-up and floats to the surface, a new one swims in. The widgets ask about every twenty minutes. Without an answer the tank stays as it was.
-
-In the app, tap a fish to see who it is and tap the water to feed them. Tilt the phone and the water stays level.
-
-## In a browser
-
-The same tank runs on any Docker host, no iPhone needed:
+On the machine that runs Docker:
 
 ```sh
-cd server && docker compose up -d
+git clone https://github.com/ReMatchIL/nyx-tank.git
+cd nyx-tank/server
+docker compose up -d
 ```
 
-Then open `http://<address of the machine>:4747`. Hover a fish to see who it is, click the water to feed them. `N` shows all names, `L` changes the light, `W` lists everyone, `F` fills the screen. Add `#demo` to the address for made-up fish. It can only look at Docker, never change anything. It has no login, so keep it at home.
+Then open `http://<address of that machine>:4747`. There is nothing to set up: the tank finds your containers by itself.
 
-## How can a widget swim?
+## Who is who
+
+| In the tank | On your server |
+|---|---|
+| 🐟 A bigger fish | A container that uses more memory |
+| 🐋 The whale | The one that uses at least twice as much as the next |
+| 🎨 Fish of one color | One family: `shop-api` and `shop-web` match, by the name before the first `-` |
+| 😴 Asleep on the sand | Stopped on purpose |
+| 💀 Belly-up at the surface | Crashed |
+| 🦀 The crab | Has the news |
+
+Click a fish to see who it is, and click the water to feed them. The light follows your clock:
+
+| Day | Dusk | Night |
+|---|---|---|
+| ![The tank by day](pictures/day.jpg) | ![The tank at dusk](pictures/dusk.jpg) | ![The tank at night](pictures/night.jpg) |
+
+| Key | |
+|---|---|
+| `N` | Show all names |
+| `L` | Change the light |
+| `W` | List everyone |
+| `F` | Full screen, for that old tablet on the wall |
+
+It also fits into a dashboard that can show another page in a frame.
+
+## Is it safe?
+
+- **It can look, not touch.** The tank never gets the Docker socket. A small proxy in front of it ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)) only lets two questions through: who is there, and how much memory do they use.
+- **It has no login, and it shows the names of your containers.** So keep it inside your home network and don't open port 4747 to the internet.
+- **It only answers to an IP address or a home name** such as `nas` or `nas.local`. If yours has a name like `tank.example.com`, start it with `TANK_HOSTS=tank.example.com`.
+- **It's small.** One Python file without any packages, plain JavaScript without a build step, and nothing is loaded from other sites. On the server it was made for, both containers together use about 21 MB of memory.
+
+## On the iPhone
+
+There's an app too, with widgets that really swim on the Home Screen. It isn't in the App Store: Actions → Build → Run workflow (in your own fork) leaves an unsigned `NyxTank.ipa` in the `dev` release, and you sign that yourself. It needs iOS 27.
+
+Its fish are in `Shared/tank.json`, and those are made up. To see your own, name the address of your tank as the `feed`:
+
+```json
+{ "feed": "http://…:4747/tank.json", "running": { "name": 12.5 }, "asleep": ["name"], "crashed": ["name"] }
+```
+
+While the app is open it asks every five seconds, and the widgets ask about every twenty minutes. Without an answer the tank stays as it was. Tilt the phone, and the water stays level.
+
+### How can a widget swim?
 
 iOS doesn't let a widget play animations. The one thing it moves by itself is a clock hand: a turn at a constant speed. Everything here is made of such turns:
 
@@ -37,8 +73,10 @@ iOS doesn't let a widget play animations. The one thing it moves by itself is a 
 
 The turning itself is a private effect of WidgetKit, found through [ClockHandKit](https://github.com/giljihun/ClockHandKit) (MIT). If Apple ever takes it away, the tank becomes a still picture.
 
-## Build
+The build also leaves pictures and a film from a simulated iPhone. On a simulated Home Screen no widget moves, not even a plain timer, so look at the fish in the widget gallery there.
 
-Actions → Build → Run workflow. It leaves an unsigned `NyxTank.ipa` in the `dev` release, with pictures and a film from a simulated iPhone. On a simulated Home Screen no widget moves, not even a plain timer, so look at the fish in the widget gallery there. The fish in `Shared/tank.json` are made up.
+## License
+
+[MIT](LICENSE). The effect that turns the widgets' clock hands comes from ClockHandKit, also MIT, in `Vendor`.
 
 YHirsh × Nyx
