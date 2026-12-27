@@ -1,4 +1,4 @@
-// Draws one moment of the world. The same picture as App/Stage.swift.
+// Draws one moment of the world. The picture of App/Stage.swift, with more to see behind the fish.
 import * as Art from './art.js';
 import { sizeOf } from './world.js';
 
@@ -13,18 +13,31 @@ export class Stage {
     const key = [name, px, this.world.w, this.world.h, this.world.top].join();
     if (key === this.#key) return this.#props;
     this.#key = key;
-    const { w: W, h: H, k, ground } = this.world, deep = H - ground, mood = Art.MOODS[name], beam = { w: H * 0.17, h: Math.hypot(W * 0.62, H * 1.2) };
+    const { w: W, h: H, k, ground, top } = this.world, high = Math.min(H * 0.44, W * 0.5), deep = H - ground, mood = Art.MOODS[name], beam = { w: H * 0.17, h: Math.hypot(W * 0.62, H * 1.2) };
     const tiles = Math.max(1, Math.round(W / 364)), spots = [0.05, 0.13, 0.3, 0.55, 0.95, 0.66], heights = [104, 64, 50, 84, 118, 72], plants = [];
     for (let n = 0; n < tiles * 6; n++) {
       const i = n % 6, tile = Math.floor(n / 6), h = heights[(i + tile * 2) % 6] * k * (tiles > 1 ? 0.85 : 1), even = n % 2 === 0;
       plants.push({ h, x: W * (tile + spots[i]) / tiles, is: Art.picture(60, h, px, (g) => Art.plant(g, h, even ? 0x0f6e56 : 0x1d9e75, even ? 0x26b587 : 0x0f6e56, 31 + n * 7)) });
     }
+    const reef = [];
+    for (let n = 0; n < tiles * 5; n++) { // rocks and corals, never behind the server or the crab
+      const x = W * (n + 0.35 + 0.4 * ((n * 0.618) % 1)) / (tiles * 5), h = [44, 30, 26, 38, 22][n % 5] * k * (tiles > 1 ? 0.95 : 0.8), kind = [0, 3, 2, 1, 3][n % 5];
+      if (Math.abs(x - W * 0.4) < 52 * k || x > W - 84 * k) continue;
+      reef.push({ x, h, is: Art.picture(h * 3.2, h + 16, px, (g) => { g.translate(0, -8); if (kind === 3) Art.rock(g, h, n, mood); else Art.coral(g, h, kind, n, mood) }) });
+    }
     const still = (s) => (g) => { Art.fishTail(g, s, Art.SLEEPING); Art.fishBody(g, s, Art.SLEEPING, false, false) };
     return this.#props = {
-      mood, deep, beam, plants,
+      mood, deep, beam, plants, reef, high,
+      water: Art.picture(W, H, Math.min(1, px), (g) => Art.water(g, W, H, mood)),
+      far: Art.picture(W + 60, high, Math.min(1, px), (g) => Art.hills(g, W + 60, high, mood, true)),
+      near: Art.picture(W + 60, high * 0.68, Math.min(1.5, px), (g) => Art.hills(g, W + 60, high * 0.68, mood, false)),
+      sky: Art.picture(W, top, px, (g) => Art.sky(g, W, top, name, W * 0.06)),
+      swell: Art.picture(W * 1.2, 26, px, (g) => Art.swell(g, W * 1.2, 26, mood)),
+      dance: Art.picture(260, deep, Math.min(1.5, px), (g) => Art.dance(g, 260, deep)),
+      bubble: Art.picture(20, 20, px, (g) => Art.bubble(g, 9)),
       ray: Art.picture(beam.w, beam.h, Math.min(1, px), (g) => Art.beam(g, beam.w, beam.h, mood.beam)),
       sand: Art.picture(W + 40, deep + 8, px, (g) => Art.sand(g, W + 40, deep + 8, mood.sand)),
-      surface: Art.picture(W * 1.2, 160, px, (g) => Art.surface(g, W * 1.2, 160, mood.surface)),
+      surface: Art.picture(W * 1.2, 160, px, (g) => Art.surface(g, W * 1.2, 160, mood, top)),
       server: Art.picture(52 * k, 64 * k, px, (g) => { g.scale(k, k); Art.server(g) }),
       crab: Art.picture(64 * k, 46 * k, px, (g) => { g.scale(k, k); g.translate(0, 3); Art.crab(g) }),
       sleeper: Art.picture(40 * k, 24 * k, px, still(10 * k)),
@@ -34,10 +47,11 @@ export class Stage {
 
   /** `u` is how many pixels of the page one step in the world is, `lean` where the pointer is, -1 to 1. */
   draw(g, { u, ratio, mood, lean, line, names, hover }) {
-    const { world } = this, { w: W, h: H, k, time: t, ground, top } = world, px = u * ratio, props = this.#make(mood, px);
+    const { world } = this, { w: W, h: H, k, time: t, ground, top } = world, px = u * ratio, props = this.#make(mood, px), { high } = props;
     Object.assign(this, { g, u, lean, px });
     g.setTransform(px, 0, 0, px, 0, 0);
-    Art.water(g, W, H, props.mood);
+    g.drawImage(props.water, 0, 0, W, H);
+    g.drawImage(props.far, -30 - lean * 2, ground + 12 - high, W + 60, high);
 
     g.save(); // light
     g.globalCompositeOperation = 'lighter';
@@ -50,6 +64,14 @@ export class Stage {
       g.drawImage(props.ray, -w / 2, 0, w, props.beam.h); g.restore();
     }
     g.restore();
+
+    g.drawImage(props.near, -30 - lean * 4, ground + 14 - high * 0.68, W + 60, high * 0.68);
+    for (let i = 0, n = Math.round(W / 16); i < n; i++) { // specks that float in the light
+      const deep = 0.4 + (i * 0.618) % 1 * 0.6, x = ((i * 137.5 + t * (2 + deep * 4) - lean * 14 * deep) % W + W) % W, y = top + (i * 71.3 + Math.sin(t * 0.3 + i) * 9 + t * 1.3 * deep) % (ground - top);
+      g.globalAlpha = 0.14 + 0.26 * (0.5 + 0.5 * Math.sin(t * 0.8 + i * 2.4)); this.#dot(x, y, deep * 1.1, deep * 1.1, '#e9f6ff');
+    }
+    g.globalAlpha = 1;
+    for (const r of props.reef) g.drawImage(r.is, r.x - r.h * 1.6 - lean * 5, ground + 8 - r.h, r.h * 3.2, r.h + 16);
 
     props.plants.forEach((p, i) => { // blades bend with the water: the higher up, the further they go
       g.save(); g.transform(1, 0, -(Math.sin(t * 0.8 + i * 1.7) * 0.07 + lean * 0.12), 1, p.x - lean * 6, ground + 12);
@@ -73,11 +95,16 @@ export class Stage {
 
     for (const b of world.bubbles) {
       const x = b.x - lean * b.r;
-      g.beginPath(); g.arc(x, b.y, b.r, 0, 7); g.strokeStyle = Art.css(0xe6f1fb, 0.6); g.lineWidth = 1; g.stroke();
-      this.#dot(x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.24, b.r * 0.24, 'rgba(255,255,255,.75)');
+      const r = b.r * 10 / 9; g.drawImage(props.bubble, x - r, b.y - r, r * 2, r * 2);
     }
 
     g.drawImage(props.sand, -20 - lean * 8, ground - 8, W + 40, props.deep + 10);
+    g.save(); g.beginPath(); g.rect(0, ground + 9, W, props.deep); g.clip(); g.globalCompositeOperation = 'lighter';
+    for (const [speed, a] of [[7, 0.8], [-5, 0.55]]) {
+      g.globalAlpha = a * (0.8 + 0.2 * Math.sin(t * 0.7 + speed));
+      for (let x = ((t * speed - lean * 8) % 260 + 260) % 260 - 260; x < W; x += 260) g.drawImage(props.dance, x, ground + 9, 260, props.deep);
+    }
+    g.restore();
     const lying = asleep.slice(0, world.beds.length).map((c, i) => {
       const x = world.bed(i).x - lean * 8, y = world.bed(i).y + Math.sin(t * 0.9 + i) * 0.8, up = (t * 0.22 + i * 0.37) % 1;
       g.save(); g.globalAlpha = there(c); this.#put(props.sleeper, x, y);
@@ -88,9 +115,11 @@ export class Stage {
       return { c, x, y };
     });
 
+    g.drawImage(props.swell, -W * 0.1 + Math.sin(t * 0.4 + 2) * 22, top - 14, W * 1.2, 26);
     g.save(); // the water's edge
     g.translate(W / 2 + Math.sin(t * 0.55) * 14, top); g.rotate(Math.sin(t * 0.9) * 0.003);
     g.drawImage(props.surface, -W * 0.6, -154, W * 1.2, 160); g.restore();
+    g.drawImage(props.sky, 0, 0, W, top);
 
     // The crab, and what it says.
     const x = W - 48 * k + Math.sin(t * 0.35) * 9 - lean * 9, y = ground + 4;

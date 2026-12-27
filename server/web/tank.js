@@ -25,8 +25,9 @@ function fit() {
 }
 const mood = () => light === 'clock' ? Art.moodAt(new Date().getHours()) : light;
 function draw() {
-  const lines = world.tank.lines;
-  stage.draw(g, { u, ratio, mood: mood(), lean, line: heard ? lines[line % lines.length] : 'One moment…', names, hover });
+  const lines = world.tank.lines, now = mood();
+  if (root.dataset.mood !== now) root.dataset.mood = now;
+  stage.draw(g, { u, ratio, mood: now, lean, line: heard ? lines[line % lines.length] : 'One moment…', names, hover });
 }
 let last = 0;
 function frame(now) {

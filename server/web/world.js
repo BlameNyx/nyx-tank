@@ -221,8 +221,8 @@ export class World {
     if (f.fright > 0) { f.fright -= dt; wx = f.facing * 190; grip = 7 }
     const climb = f.isWhale ? 40 : 70;
     this.#move(f, wx, clamp(wy, -climb, climb), grip, dt);
-    if (f.entering) f.entering = f.x < f.s || f.x > this.w - f.s;
-    else f.x = clamp(f.x, f.s * 0.6, this.w - f.s * 0.6);
+    if (f.entering) f.entering = f.x < f.s * 1.2 || f.x > this.w - f.s * 1.2;
+    else f.x = clamp(f.x, f.s * 1.15, this.w - f.s * 1.15);
     f.y = clamp(f.y, this.top + (f.roll > 0 ? 0 : f.h * 0.4), this.ground - f.h * 0.3);
     f.roll = Math.max(0, f.roll - dt * 0.9);
   }
