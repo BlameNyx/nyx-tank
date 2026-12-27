@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tells Nyx Tank who lives on this Docker host: names, memory, and who is asleep or crashed. Nothing else.
+Open it in a browser and it shows them swimming.
 
 It needs no packages. It only looks when someone asks, so with nobody watching it does nothing.
 """
@@ -17,6 +18,28 @@ from concurrent.futures import ThreadPoolExecutor
 SOCKET = os.environ.get('DOCKER_SOCKET', '/run/tank/docker.sock')
 PORT = int(os.environ.get('PORT', '4747'))
 FRESH = 4  # seconds
+WEB = os.environ.get('WEB', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web'))
+# Names of your own for this machine, such as tank.example.com behind a proxy. Commas between them.
+HOSTS = {h.strip().lower() for h in os.environ.get('TANK_HOSTS', '').split(',') if h.strip()}
+HOME = ('.local', '.lan', '.home', '.internal', '.home.arpa', '.localhost')
+KINDS = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml'}
+
+
+def pages():
+    """The page and its parts, read once. Nothing else in the folder can be asked for."""
+    found = {}
+    if os.path.isdir(WEB):
+        for name in os.listdir(WEB):
+            kind = KINDS.get(os.path.splitext(name)[1])
+            if kind:
+                with open(os.path.join(WEB, name), 'rb') as f:
+                    found['/' + name] = (kind, f.read())
+    if '/index.html' in found:
+        found['/'] = found['/index.html']
+    return found
+
+
+PAGES = pages()
 
 
 class Docker(http.client.HTTPConnection):
@@ -98,13 +121,16 @@ class Look:
 look = Look()
 
 
-def by_address(host):
-    """Only someone who asks for this machine by its address, not a web page that points its own name here."""
+def at_home(host):
+    """Only someone who asks for this machine by a name from home, not a web page that points its own name here."""
+    host = re.sub(r':\d+$', '', host.strip().lower()).strip('[]').rstrip('.')
+    if not host:
+        return False
     try:
-        ipaddress.ip_address(host.rsplit(':', 1)[0].strip('[]'))
+        ipaddress.ip_address(host)
         return True
     except ValueError:
-        return False
+        return '.' not in host or host.endswith(HOME) or host in HOSTS
 
 
 class Door(http.server.BaseHTTPRequestHandler):
@@ -112,7 +138,13 @@ class Door(http.server.BaseHTTPRequestHandler):
     server_version, sys_version = 'tank', ''
 
     def do_GET(self):
-        if self.path != '/tank.json' or not by_address(self.headers.get('Host', '')):
+        path = self.path.split('?')[0]
+        if not at_home(self.headers.get('Host', '')):
+            return self.say(403, b'The tank does not know this name. Put it in TANK_HOSTS, or use the address of the machine.\n', 'text/plain; charset=utf-8')
+        if path in PAGES:
+            kind, body = PAGES[path]
+            return self.say(200, body, kind)
+        if path != '/tank.json':
             return self.say(404, b'{}')
         try:
             self.say(200, look())
@@ -120,9 +152,11 @@ class Door(http.server.BaseHTTPRequestHandler):
             print('no answer from Docker:', e, flush=True)
             self.say(503, b'{}')
 
-    def say(self, code, body):
+    def say(self, code, body, kind='application/json'):
         self.send_response(code)
-        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Type', kind)
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'")
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
         self.end_headers()

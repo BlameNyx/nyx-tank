@@ -17,6 +17,16 @@ A fish tank for the iPhone, where every container on a home server is a fish.
 
 In the app, tap a fish to see who it is and tap the water to feed them. Tilt the phone and the water stays level.
 
+## In a browser
+
+The same tank runs on any Docker host, no iPhone needed:
+
+```sh
+cd server && docker compose up -d
+```
+
+Then open `http://<address of the machine>:4747`. Hover a fish to see who it is, click the water to feed them. `N` shows all names, `L` changes the light, `W` lists everyone, `F` fills the screen. Add `#demo` to the address for made-up fish. It can only look at Docker, never change anything. It has no login, so keep it at home.
+
 ## How can a widget swim?
 
 iOS doesn't let a widget play animations. The one thing it moves by itself is a clock hand: a turn at a constant speed. Everything here is made of such turns:
