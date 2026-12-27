@@ -11,7 +11,7 @@ const rgb = (hex) => [hex >> 16 & 255, hex >> 8 & 255, hex & 255];
 export const css = (hex, a = 1) => `rgba(${rgb(hex)},${a})`;
 const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return x.reduce((n, v, i) => n * 256 + Math.round(v + (y[i] - v) * k), 0) };
 const WHITE = 0xffffff, DEEP = 0x0c447c, PUPIL = 0x042c53;
-export const SLEEPING = 0xa9afb8;
+export const SLEEPING = 0xa9afb8, DEAD = 0x9aa1ab;
 const FAMILIES = [0xf0997b, 0xfac775, 0x5dcaa5, 0xed93b1, 0xafa9ec, 0xc0dd97];
 export const inkOf = (c) => FAMILIES[Dice.seed(c.family) % FAMILIES.length];
 
@@ -56,7 +56,14 @@ export function fishTail(g, s, ink) {
   inside(g, tail, () => { for (const y of [-0.4, -0.15, 0.15, 0.4]) stroke(g, css(DEEP, 0.16), 0.035 * s, pen(s, ['m', -0.75, y * 0.1], ['l', -1.55, y])) });
 }
 
-export function fishBody(g, s, ink, striped, awake = true) {
+/** Two strokes where the eye was. */
+function crossed(g, x, y, e, width) {
+  for (const q of [-1, 1]) stroke(g, 0x27303d, width, pen(1, ['m', x - e, y - q * e], ['l', x + e, y + q * e]));
+}
+
+/** `mind` is 'awake', 'asleep' or 'dead'. */
+export function fishBody(g, s, ink, striped, mind = 'awake') {
+  const awake = mind === 'awake';
   const dark = mix(ink, DEEP, 0.28), back = pen(s, ['m', 0.3, -0.45], ['q', -0.1, -0.98, -0.56, -0.8], ['q', -0.42, -0.5, -0.5, -0.3]);
   fill(g, fade(g, [[0, css(mix(ink, WHITE, 0.12))], [1, css(dark)]], -0.9 * s, -0.35 * s), back);
   inside(g, back, () => { for (const x of [0.1, -0.1, -0.3]) stroke(g, css(DEEP, 0.16), 0.035 * s, pen(s, ['m', x, -0.4], ['l', x - 0.3, -0.95])) });
@@ -74,30 +81,35 @@ export function fishBody(g, s, ink, striped, awake = true) {
     oval(g, 0.56 * s, -0.14 * s, e, e, WHITE);
     oval(g, 0.56 * s + e * 0.24, -0.14 * s, e * 0.62, e * 0.62, PUPIL);
     oval(g, 0.56 * s + e * 0.42, -0.14 * s - e * 0.26, e * 0.22, e * 0.22, WHITE);
-  } else {
+  } else if (mind === 'dead') crossed(g, 0.56 * s, -0.14 * s, e * 0.8, Math.max(1.3, 0.085 * s));
+  else {
     const lid = new Path2D(); lid.arc(0.56 * s, -0.2 * s, e * 0.9, 0.2 * Math.PI, 0.8 * Math.PI);
     stroke(g, 0x2f3a48, 1.2, lid);
   }
 }
 
-export function whaleTail(g, s) {
-  fill(g, 0x6fa9e2, pen(s, ['m', -0.7, -0.08], ['q', -1.02, -0.12, -1.34, -0.42], ['q', -1.3, -0.12, -1.12, 0], ['q', -1.32, 0.1, -1.38, 0.34], ['q', -1, 0.22, -0.7, 0.16]));
+/** The same color without its color. */
+const pale = (hex, dead) => { if (!dead) return hex; const [r, g, b] = rgb(hex), n = Math.round(0.3 * r + 0.55 * g + 0.15 * b); return n * 65536 + n * 256 + Math.min(255, n + 6) };
+
+export function whaleTail(g, s, dead = false) {
+  fill(g, pale(0x6fa9e2, dead), pen(s, ['m', -0.7, -0.08], ['q', -1.02, -0.12, -1.34, -0.42], ['q', -1.3, -0.12, -1.12, 0], ['q', -1.32, 0.1, -1.38, 0.34], ['q', -1, 0.22, -0.7, 0.16]));
 }
 
-export function whaleBody(g, s) {
+export function whaleBody(g, s, dead = false) {
+  const ink = (hex, a = 1) => css(pale(hex, dead), a);
   const body = pen(s, ['m', 1, 0.02], ['c', 0.98, -0.62, -0.3, -0.66, -1.04, -0.03], ['c', -0.5, 0.56, 0.86, 0.62, 1, 0.02]);
-  fill(g, fade(g, [[0, css(0x5b97d8)], [0.45, css(0x8fc0f2)], [1, css(0x9ccaf6)]], -0.5 * s, 0.45 * s), body);
+  fill(g, fade(g, [[0, ink(0x5b97d8)], [0.45, ink(0x8fc0f2)], [1, ink(0x9ccaf6)]], -0.5 * s, 0.45 * s), body);
   inside(g, body, () => {
     stroke(g, css(WHITE, 0.32), 0.05 * s, pen(s, ['m', 0.75, -0.33], ['c', 0.4, -0.52, -0.2, -0.45, -0.6, -0.24]));
     for (const [x, y, r] of [[0.1, -0.24, 0.03], [-0.02, -0.17, 0.02], [0.2, -0.16, 0.018], [-0.42, -0.14, 0.024], [-0.32, -0.2, 0.016]]) oval(g, x * s, y * s, r * s, r * s, css(WHITE, 0.4));
-    fill(g, 0xe6f1fb, pen(s, ['m', 1.1, 0.06], ['q', 0.2, 0.2, -0.9, 0.12], ['l', -0.9, 1], ['l', 1.1, 1]));
-    for (let i = 0; i < 6; i++) { const x = 0.72 - i * 0.15; stroke(g, css(0x378add, 0.38), 1, pen(s, ['m', x, 0.2], ['q', x - 0.06, 0.34, x - 0.16, 0.5])) }
+    fill(g, ink(0xe6f1fb), pen(s, ['m', 1.1, 0.06], ['q', 0.2, 0.2, -0.9, 0.12], ['l', -0.9, 1], ['l', 1.1, 1]));
+    for (let i = 0; i < 6; i++) { const x = 0.72 - i * 0.15; stroke(g, ink(0x378add, 0.38), 1, pen(s, ['m', x, 0.2], ['q', x - 0.06, 0.34, x - 0.16, 0.5])) }
   });
-  fill(g, 0x378add, pen(s, ['m', 0.22, 0.18], ['q', -0.06, 0.3, -0.2, 0.62], ['q', 0.12, 0.56, 0.4, 0.2]));
-  oval(g, 0.6 * s, 0.07 * s, 0.07 * s, 0.035 * s, css(0xff6f7d, 0.4));
-  oval(g, 0.66 * s, -0.04 * s, 0.062 * s, 0.062 * s, PUPIL);
-  oval(g, 0.675 * s, -0.06 * s, 0.02 * s, 0.02 * s, WHITE);
-  stroke(g, 0x378add, Math.max(0.9, 0.028 * s), pen(s, ['m', 0.97, 0.1], ['q', 0.84, 0.16, 0.74, 0.1]));
+  fill(g, ink(0x378add), pen(s, ['m', 0.22, 0.18], ['q', -0.06, 0.3, -0.2, 0.62], ['q', 0.12, 0.56, 0.4, 0.2]));
+  if (!dead) oval(g, 0.6 * s, 0.07 * s, 0.07 * s, 0.035 * s, css(0xff6f7d, 0.4));
+  if (dead) crossed(g, 0.66 * s, -0.04 * s, 0.06 * s, Math.max(1.3, 0.032 * s));
+  else { oval(g, 0.66 * s, -0.04 * s, 0.062 * s, 0.062 * s, PUPIL); oval(g, 0.675 * s, -0.06 * s, 0.02 * s, 0.02 * s, WHITE) }
+  stroke(g, ink(0x378add), Math.max(0.9, 0.028 * s), pen(s, ['m', 0.97, 0.1], ['q', 0.84, 0.16, 0.74, 0.1]));
 }
 
 /** Three blades that grow out of the middle of the lower edge. */

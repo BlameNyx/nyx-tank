@@ -71,9 +71,9 @@ const panel = $('who');
 function portrait(c) {
   const is = document.createElement('canvas'), p = is.getContext('2d'); is.width = 104; is.height = 60; p.scale(2, 2); p.translate(26, 15);
   if (c === world.tank.whale) { Art.whaleTail(p, 18); Art.whaleBody(p, 18); return is }
-  const awake = c.state === 'running', s = awake ? Math.min(14, (6 + 5.4 * Math.log10(c.mb + 1)) * 0.72) : 10, ink = awake ? Art.inkOf(c) : Art.SLEEPING;
-  if (c.state === 'crashed') p.scale(1, -1);
-  Art.fishTail(p, s, ink); Art.fishBody(p, s, ink, c.mb > 30, awake);
+  const awake = c.state === 'running', s = awake ? Math.min(14, (6 + 5.4 * Math.log10(c.mb + 1)) * 0.72) : 10, dead = c.state === 'crashed', ink = awake ? Art.inkOf(c) : dead ? Art.DEAD : Art.SLEEPING;
+  if (dead) p.scale(1, -1);
+  Art.fishTail(p, s, ink); Art.fishBody(p, s, ink, c.mb > 30, awake ? 'awake' : dead ? 'dead' : 'asleep');
   return is;
 }
 let shown = '';

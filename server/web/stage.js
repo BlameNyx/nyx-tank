@@ -25,7 +25,7 @@ export class Stage {
       if (Math.abs(x - W * 0.4) < 52 * k || x > W - 84 * k) continue;
       reef.push({ x, h, is: Art.picture(h * 3.2, h + 16, px, (g) => { g.translate(0, -8); if (kind === 3) Art.rock(g, h, n, mood); else Art.coral(g, h, kind, n, mood) }) });
     }
-    const still = (s) => (g) => { Art.fishTail(g, s, Art.SLEEPING); Art.fishBody(g, s, Art.SLEEPING, false, false) };
+    const still = (s, ink, mind) => (g) => { Art.fishTail(g, s, ink); Art.fishBody(g, s, ink, false, mind) };
     return this.#props = {
       mood, deep, beam, plants, reef, high,
       water: Art.picture(W, H, Math.min(1, px), (g) => Art.water(g, W, H, mood)),
@@ -40,8 +40,8 @@ export class Stage {
       surface: Art.picture(W * 1.2, 160, px, (g) => Art.surface(g, W * 1.2, 160, mood, top)),
       server: Art.picture(52 * k, 64 * k, px, (g) => { g.scale(k, k); Art.server(g) }),
       crab: Art.picture(64 * k, 46 * k, px, (g) => { g.scale(k, k); g.translate(0, 3); Art.crab(g) }),
-      sleeper: Art.picture(40 * k, 24 * k, px, still(10 * k)),
-      floater: Art.picture(66 * k, 40 * k, px, (g) => { g.scale(1, -1); still(17 * k)(g) }),
+      sleeper: Art.picture(40 * k, 24 * k, px, still(10 * k, Art.SLEEPING, 'asleep')),
+      floater: Art.picture(66 * k, 40 * k, px, (g) => { g.scale(1, -1); still(17 * k, Art.DEAD, 'dead')(g) }),
     };
   }
 
@@ -143,12 +143,12 @@ export class Stage {
   #dot(x, y, a, b, ink) { const { g } = this; g.fillStyle = ink; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill() }
 
   #pictures(f) {
-    const had = this.#look.get(f), s = f.goal;
-    if (had && had.px === this.px && had.isWhale === f.isWhale && had.striped === f.striped && Math.abs(s / had.s - 1) < 0.05) return had;
+    const had = this.#look.get(f), s = f.goal, dead = f.fate === 'floats', ink = dead ? Art.DEAD : f.ink, mind = dead ? 'dead' : 'awake';
+    if (had && had.px === this.px && had.isWhale === f.isWhale && had.striped === f.striped && had.dead === dead && Math.abs(s / had.s - 1) < 0.05) return had;
     const w = s * (f.isWhale ? 3 : 3.2), h = s * (f.isWhale ? 1.5 : 2.1), draw = (work) => Art.picture(w, h, this.px, work);
     const now = {
-      px: this.px, s, isWhale: f.isWhale, striped: f.striped,
-      body: draw((g) => f.isWhale ? Art.whaleBody(g, s) : Art.fishBody(g, s, f.ink, f.striped)), tail: draw((g) => f.isWhale ? Art.whaleTail(g, s) : Art.fishTail(g, s, f.ink)),
+      px: this.px, s, isWhale: f.isWhale, striped: f.striped, dead,
+      body: draw((g) => f.isWhale ? Art.whaleBody(g, s, dead) : Art.fishBody(g, s, ink, f.striped, mind)), tail: draw((g) => f.isWhale ? Art.whaleTail(g, s, dead) : Art.fishTail(g, s, ink)),
     };
     this.#look.set(f, now);
     return now;
