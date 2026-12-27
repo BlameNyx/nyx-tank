@@ -6,8 +6,8 @@ import os
 import shutil
 import sys
 
-REPO = 'https://github.com/ReMatchIL/nyx-tank'
-PAGE = 'https://rematchil.github.io/nyx-tank/'
+REPO = 'https://github.com/BlameNyx/nyx-tank'
+PAGE = 'https://blamenyx.github.io/nyx-tank/'
 ABOUT = 'A fish tank where every fish is a Docker container. The more memory it eats, the bigger the fish.'
 
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

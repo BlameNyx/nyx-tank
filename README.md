@@ -4,14 +4,14 @@
 
 ![A tank full of fish. The whale is a browser with 1.3 GB. A fish called movies crashes, floats belly-up to the surface, and comes back.](pictures/tank.gif)
 
-**[Try it in your browser](https://rematchil.github.io/nyx-tank/)**, with made-up fish and nothing to install.
+**[Try it in your browser](https://blamenyx.github.io/nyx-tank/)**, with made-up fish and nothing to install.
 
 ## Get your own
 
 On the machine that runs Docker:
 
 ```sh
-git clone https://github.com/ReMatchIL/nyx-tank.git
+git clone https://github.com/BlameNyx/nyx-tank.git
 cd nyx-tank/server
 docker compose up -d
 ```

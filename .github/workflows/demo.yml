@@ -1,4 +1,4 @@
-# Puts the demo page online: https://rematchil.github.io/nyx-tank/
+# Puts the demo page online: https://blamenyx.github.io/nyx-tank/
 # Needs Settings → Pages → Source: GitHub Actions, once.
 name: Demo
 
